@@ -1,0 +1,12 @@
+# Build output
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+
+# The model files are downloaded, not committed (see scripts/fetch-model.sh)
+app/src/main/assets/model/*
+
+# Local signing key
+app/local-release.jks

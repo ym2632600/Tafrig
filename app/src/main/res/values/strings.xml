@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">تفريغ</string>
+    <string name="subtitle">تفريغ صوتي بالعربية المصرية، على الجهاز وبدون إنترنت</string>
+    <string name="pick">اختيار تسجيل</string>
+    <string name="record">تسجيل</string>
+    <string name="stop_recording">إيقاف التسجيل</string>
+    <string name="recording">جاري التسجيل…</string>
+    <string name="transcribe">تفريغ</string>
+    <string name="copy">نسخ النص</string>
+    <string name="copied">تم النسخ</string>
+    <string name="loading_model">جارٍ تحضير الموديل…</string>
+    <string name="ready">جاهز. اختر تسجيلًا أو سجّل من الميكروفون.</string>
+    <string name="model_failed">تعذّر تحميل الموديل: %1$s</string>
+    <string name="transcribe_failed">تعذّر التفريغ: %1$s</string>
+    <string name="nothing_heard">لم أسمع كلامًا واضحًا في هذا المقطع.</string>
+    <string name="done">تم · %1$d ثانية صوت في %2$.1f ثانية</string>
+    <string name="picked_clip">تسجيل مختار</string>
+    <string name="recorded_clip">تسجيل من الميكروفون</string>
+</resources>
