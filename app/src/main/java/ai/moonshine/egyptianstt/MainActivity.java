@@ -12,6 +12,7 @@ import android.media.MediaPlayer;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -70,6 +71,9 @@ public class MainActivity extends AppCompatActivity {
     private EditText ttsServerField;
     private SharedPreferences prefs;
     private MediaPlayer player;
+    private TextToSpeech systemTts;
+    private boolean systemTtsReady;
+    private boolean systemTtsHasArabic;
 
     private Uri pickedUri;
     private String pickedName;
@@ -146,6 +150,19 @@ public class MainActivity extends AppCompatActivity {
         });
 
         speakButton.setOnClickListener(v -> speak());
+
+        systemTts = new TextToSpeech(this, status -> {
+            if (status != TextToSpeech.SUCCESS) {
+                return;
+            }
+            int result = systemTts.setLanguage(new Locale("ar", "EG"));
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                result = systemTts.setLanguage(new Locale("ar"));
+            }
+            systemTtsHasArabic = result != TextToSpeech.LANG_MISSING_DATA
+                    && result != TextToSpeech.LANG_NOT_SUPPORTED;
+            systemTtsReady = true;
+        });
 
         transcribeButton.setEnabled(false);
         statusView.setText(R.string.loading_model);
@@ -281,18 +298,28 @@ public class MainActivity extends AppCompatActivity {
                 }
                 play(file);
             } catch (SpeechClient.NotRunning notRunning) {
-                runOnUiThread(() -> {
-                    speakButton.setEnabled(true);
-                    statusView.setText(getString(R.string.egtts_down, address));
-                });
+                runOnUiThread(() -> speakWithSystemEngine(text, address));
             } catch (Throwable error) {
-                runOnUiThread(() -> {
-                    speakButton.setEnabled(true);
-                    statusView.setText(getString(R.string.speak_failed,
-                            String.valueOf(error.getMessage())));
-                });
+                runOnUiThread(() -> speakWithSystemEngine(text, address));
             }
         });
+    }
+
+    /** egtts did not answer: use the platform engine, and say which voice actually spoke. */
+    private void speakWithSystemEngine(String text, String address) {
+        if (!systemTtsReady) {
+            speakButton.setEnabled(true);
+            statusView.setText(R.string.tts_not_ready);
+            return;
+        }
+        if (!systemTtsHasArabic) {
+            speakButton.setEnabled(true);
+            statusView.setText(R.string.tts_no_arabic);
+            return;
+        }
+        systemTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tafrig");
+        speakButton.setEnabled(true);
+        statusView.setText(getString(R.string.speak_fallback, address));
     }
 
     private void play(File file) {
@@ -458,6 +485,10 @@ public class MainActivity extends AppCompatActivity {
         if (player != null) {
             player.release();
             player = null;
+        }
+        if (systemTts != null) {
+            systemTts.shutdown();
+            systemTts = null;
         }
         worker.shutdown();
         super.onDestroy();

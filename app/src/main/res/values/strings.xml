@@ -14,6 +14,9 @@
     <string name="speaking_playing">بيتشغّل…</string>
     <string name="egtts_down">egtts مش شغال على %1$s. شغّله من ترمكس بالأمر: python ~/egtts/egtts_server.py — وبعدين اضغط «اسمع» تاني. النص محفوظ زي ما هو.</string>
     <string name="speak_failed">تعذّر تشغيل الصوت: %1$s — النص محفوظ زي ما هو.</string>
+    <string name="speak_fallback">الصوت: محرك أندرويد المدمج — egtts مش شغال على %1$s.</string>
+    <string name="tts_no_arabic">محرك أندرويد المدمج مش فيه صوت عربي مثبّت، ومش هقرا العربي بصوت إنجليزي. ثبّت صوتًا عربيًا من إعدادات النظام، أو شغّل egtts: python ~/egtts/egtts_server.py</string>
+    <string name="tts_not_ready">محرك أندرويد لسه بيتجهز. جرّب تاني بعد لحظة.</string>
     <string name="tts_server_label">عنوان egtts</string>
     <string name="tts_server_hint">http://127.0.0.1:8880</string>
     <string name="loading_model">جارٍ تحضير الموديل…</string>

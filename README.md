@@ -20,18 +20,37 @@
 
 ## الصوت — يعتمد على egtts
 
-زر «اسمع بصوت egtts» مش بيستخدم صوتًا داخل التطبيق. بيبعت النص لسيرفر [egtts](../../../../) اللي بتشغّله
-انت في ترمكس على نفس التليفون، وبيشغّل اللي راجع منه.
+زر «اسمع بصوت egtts» بيقرا النص بصوتك المصري انت، من سيرفر egtts اللي بتشغّله في ترمكس على نفس التليفون.
 
-- العنوان الافتراضي: `http://127.0.0.1:8880`، والطلب بنفس شكل OpenAI: `POST /v1/audio/speech`
-  بجسم `{"model":"egtts-egy","input":"<النص>","voice":"1","response_format":"wav"}`.
-  لو غيّرت البورت أو بدّلت السيرفر بواحد متوافق، عدّل العنوان من الخانة الصغيرة أسفل الشاشة.
-- **لو egtts مش شغال**، التطبيق بيقولك بالنص: «egtts مش شغال على …» ومعاها الأمر اللي تشغّله بيه
-  (`python ~/egtts/egtts_server.py`). مش بيرمي خطأ عام ولا بيسكت.
-- فشل الصوت لا يمس النص: النص يفضل زي ما هو، وتقدر تنسخه أو تحاول تاني.
-- الصوت هو الجزء الوحيد اللي بيستخدم الشبكة، وهو لوباك على نفس الجهاز؛ مسموح بـ HTTP نصّي
-  لعناوين 127.0.0.1 وlocalhost فقط، وأي عنوان تاني بيحتاج HTTPS.
+- **لو egtts شغال**: بيبعت النص ويشغّل الصوت اللي راجع. الشكل قياسي: `POST /v1/audio/speech`
+  بجسم `{"model":"egtts-egy","input":"<النص>","voice":"1","response_format":"wav"}`،
+  فلو غيّرت البورت أو بدّلت السيرفر بواحد متوافق، عدّل العنوان من الخانة الصغيرة أسفل الشاشة.
+- **لو egtts مش شغال**: التطبيق ينطق بنفس النص بصوت أندرويد المدمج، ويكتب تحت النص إن الصوت ده
+  هو المحرك المدمج مش egtts. الزر عمره ما يبقى ميت.
+- **لو محرك أندرويد مفيهوش صوت عربي**: بيقولها صراحةً ومش بيقرا العربي بصوت إنجليزي، وبيقولك
+  تشغّل egtts أو تثبت صوتًا عربيًا من إعدادات النظام.
+- فشل الصوت لا يمس النص: يفضل زي ما هو، وتقدر تنسخه أو تحاول تاني.
 - التطبيق مش بيشغّل egtts ولا بيقفله — انت اللي بتشغّله من ترمكس.
+
+### ليه مش بنستخدم صوت Moonshine نفسه
+
+مكتبة التشغيل فيها TTS جاهز، وجرّبناه. النتيجة: مش مناسب للمصري، ولأسباب محددة:
+
+- العربي الوحيد المتاح فيها `ar_msa` فصحى، وصوته `piper_ar_JO-kareem` أردني، وفوقه موديل تشكيل
+  فصيح (arabertv02_tashkeel).
+- جرّبنا نصّين من كلامه المصري عليه: «فاكر اللي انا قلت لك» اتقرأت واتشكّلت فصيحًا. في اختبار
+  رجع الكلام لنفسه عبر موديل التفريغ، خرجت الجملة: «فَاكُرَ اللَّيْلَ نَاقُوتُ لَكَ اللَّيْلَ كَانَتْ صَدَارَ رَقْمِ».
+  يعني النص المصري بيتحول لفصحى في النطق، وده اللي انت رفضته من الأول.
+- **استنساخ الصوت مش متاح للعربي أصلًا** في المكتبة: صوت الاستنساخ `zipvoice_american_female`
+  والمكتبة بترفضه مع `ar_msa` برسالة إنه غير متاح للغة دي.
+- وأول استخدام بينزّل ١٥٥ ميجا (١٣٤٫٦ ميجا منها أوزان موديل التشكيل) — مش حجم صغير.
+
+فالصوت المصري في التطبيق ده مصدره egtts بتاعك، مش مكتبتهم. وده مذكور هنا عشان مفيش مفاجآت.
+
+### ML Kit GenAI TTS
+
+اطّلعنا عليه: موجود لكنه alpha بدون أي ضمان، وGoogle نفسها بتقول إنه على أجهزة Pixel وSamsung
+مختارة — يعني مش متاح على Realme، ومش هيدخل المسار الوحيد اللي عندك. مستخدمناهوش.
 
 ## الدقة — بصراحة
 
@@ -101,28 +120,49 @@ Built on [Moonshine Voice](https://github.com/moonshine-ai/moonshine) (MIT) and 
 - Pick an audio file from the phone, or record straight from the microphone.
 - Press one button, «تفريغ» (transcribe), and the Arabic text appears.
 - The text is selectable and can be copied with one tap.
-- زر «اسمع بصوت egtts» speaks the text through your own egtts server (see below).
-- The 32 MB model ships in the APK and is copied into app storage once, on first launch.
-- Transcription makes no network calls at all.
+- زر «اسمع بصوت egtts» speaks the text through your own egtts server, with the Android platform
+  engine as a fallback (see below).
+- The 32 MB transcription model ships in the APK and is copied into app storage once, on first launch.
+- Transcription is offline once that model is in place. Speech is the only part that touches the
+  network, and only your own server on loopback.
 
 APK size 50.6 MB, arm64-v8a only, minSdk 26.
 
-## Speech - depends on egtts
+## Speech - egtts first, platform engine second
 
-The «اسمع بصوت egtts» button does not use a voice bundled in the app. It posts the text to the
-[egtts](https://github.com/) server you run yourself in Termux on the same phone, and plays the audio
-that comes back.
+The speak button reads the transcript in your own Egyptian voice, from the egtts server you run in
+Termux on the same phone.
 
-- Default address `http://127.0.0.1:8880`, request shape `POST /v1/audio/speech` with
-  `{"model":"egtts-egy","input":"<text>","voice":"1","response_format":"wav"}`.
-  If you change the port or swap in another compatible server, edit the small address field at the
-  bottom of the screen.
-- **If egtts is not running** the app says so in words - "egtts مش شغال على <address>" plus the command
-  that starts it (`python ~/egtts/egtts_server.py`). No generic error, no silent no-op.
-- A failed speak never costs you the text: it stays on screen and you can copy it or retry.
-- Speech is the only part that touches the network, and only over loopback. Cleartext HTTP is permitted
-  for 127.0.0.1 and localhost only; any other address would need HTTPS.
+- **egtts running**: the text is posted as `POST /v1/audio/speech` with
+  `{"model":"egtts-egy","input":"<text>","voice":"1","response_format":"wav"}` and the audio plays.
+  Change the port or swap in another compatible server with the small address field at the bottom.
+- **egtts not running**: the same text is spoken by the Android platform TextToSpeech engine instead,
+  and the status line says that the built-in engine spoke rather than egtts. The button is never dead.
+- **No Arabic voice installed on the platform engine**: the app says so and refuses to read Arabic
+  with a non-Arabic voice, and tells you to start egtts or install an Arabic voice.
+- A failed speak never costs you the text: it stays on screen, ready to copy or retry.
 - The app does not start or stop egtts. You start it from Termux.
+
+### Why not Moonshine's own TTS
+
+The runtime ships a TTS engine, and it was tested. It does not fit Egyptian, for concrete reasons:
+
+- The only Arabic on offer is `ar_msa` - Modern Standard - with a Jordanian Piper voice
+  (`piper_ar_JO-kareem`) behind a Fusha diacritiser (`arabertv02_tashkeel`).
+- Fed his own colloquial sentences, it converts them: round-tripping through the transcriber, the
+  phrase «فاكر اللي انا قلت لك» came back as «فَاكُرَ اللَّيْلَ نَاقُوتُ لَكَ اللَّيْلَ كَانَتْ صَدَارَ رَقْمِ» -
+  colloquial turned into diacritised Fusha.
+- **Voice cloning is not available for Arabic at all**: the cloning preset voice is
+  `zipvoice_american_female`, and the library rejects it for `ar_msa` as not available for that language.
+- First use downloads 155.0 MB for `ar_msa` (134.6 MB of that is the diacritiser weights).
+
+So the Egyptian voice in this app comes from egtts, not from their library. Stated here so nothing
+is a surprise.
+
+### ML Kit GenAI TTS
+
+Checked: it exists but is alpha with no SLA, and Google states it runs on select Pixel and Samsung
+devices - not a Realme, and not the only machine he has. Not used.
 
 ## Accuracy, stated plainly
 
