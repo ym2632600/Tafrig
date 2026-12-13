@@ -12,10 +12,26 @@
 - تختار تسجيلًا صوتيًا من التليفون، أو تسجّل من الميكروفون مباشرة.
 - تضغط زر «تفريغ» فيظهر النص العربي.
 - النص قابل للتحديد ويمكن نسخه بضغطة.
+- زر «اسمع بصوت egtts» يقرأ النص بصوتك المصري من سيرفر egtts اللي عندك (تفاصيله تحت).
 - الموديل (٣٢ ميجا) داخل التطبيق، ويُنسخ إلى مساحة التطبيق أول مرة فقط.
-- لا شيء يخرج من التليفون. التطبيق لا يستدعي أي خدمة شبكة وقت التفريغ.
+- التفريغ لا يحتاج إنترنت ولا يستدعي أي خدمة شبكة.
 
 الحجم: APK بحجم ٥٠٫٦ ميجا، معماريّة arm64-v8a فقط، minSdk 26 (أندرويد 8 وأحدث).
+
+## الصوت — يعتمد على egtts
+
+زر «اسمع بصوت egtts» مش بيستخدم صوتًا داخل التطبيق. بيبعت النص لسيرفر [egtts](../../../../) اللي بتشغّله
+انت في ترمكس على نفس التليفون، وبيشغّل اللي راجع منه.
+
+- العنوان الافتراضي: `http://127.0.0.1:8880`، والطلب بنفس شكل OpenAI: `POST /v1/audio/speech`
+  بجسم `{"model":"egtts-egy","input":"<النص>","voice":"1","response_format":"wav"}`.
+  لو غيّرت البورت أو بدّلت السيرفر بواحد متوافق، عدّل العنوان من الخانة الصغيرة أسفل الشاشة.
+- **لو egtts مش شغال**، التطبيق بيقولك بالنص: «egtts مش شغال على …» ومعاها الأمر اللي تشغّله بيه
+  (`python ~/egtts/egtts_server.py`). مش بيرمي خطأ عام ولا بيسكت.
+- فشل الصوت لا يمس النص: النص يفضل زي ما هو، وتقدر تنسخه أو تحاول تاني.
+- الصوت هو الجزء الوحيد اللي بيستخدم الشبكة، وهو لوباك على نفس الجهاز؛ مسموح بـ HTTP نصّي
+  لعناوين 127.0.0.1 وlocalhost فقط، وأي عنوان تاني بيحتاج HTTPS.
+- التطبيق مش بيشغّل egtts ولا بيقفله — انت اللي بتشغّله من ترمكس.
 
 ## الدقة — بصراحة
 
@@ -85,10 +101,28 @@ Built on [Moonshine Voice](https://github.com/moonshine-ai/moonshine) (MIT) and 
 - Pick an audio file from the phone, or record straight from the microphone.
 - Press one button, «تفريغ» (transcribe), and the Arabic text appears.
 - The text is selectable and can be copied with one tap.
+- زر «اسمع بصوت egtts» speaks the text through your own egtts server (see below).
 - The 32 MB model ships in the APK and is copied into app storage once, on first launch.
-- No network calls at transcription time.
+- Transcription makes no network calls at all.
 
 APK size 50.6 MB, arm64-v8a only, minSdk 26.
+
+## Speech - depends on egtts
+
+The «اسمع بصوت egtts» button does not use a voice bundled in the app. It posts the text to the
+[egtts](https://github.com/) server you run yourself in Termux on the same phone, and plays the audio
+that comes back.
+
+- Default address `http://127.0.0.1:8880`, request shape `POST /v1/audio/speech` with
+  `{"model":"egtts-egy","input":"<text>","voice":"1","response_format":"wav"}`.
+  If you change the port or swap in another compatible server, edit the small address field at the
+  bottom of the screen.
+- **If egtts is not running** the app says so in words - "egtts مش شغال على <address>" plus the command
+  that starts it (`python ~/egtts/egtts_server.py`). No generic error, no silent no-op.
+- A failed speak never costs you the text: it stays on screen and you can copy it or retry.
+- Speech is the only part that touches the network, and only over loopback. Cleartext HTTP is permitted
+  for 127.0.0.1 and localhost only; any other address would need HTTPS.
+- The app does not start or stop egtts. You start it from Termux.
 
 ## Accuracy, stated plainly
 

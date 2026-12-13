@@ -5,13 +5,18 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
+import android.media.MediaPlayer;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -43,6 +48,9 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int ARCH_TINY_STREAMING = 2;
     private static final String MODEL_ASSET_DIR = "model";
+    private static final String PREF_TTS_SERVER = "tts_server";
+    private static final String TTS_MODEL = "egtts-egy";
+    private static final String TTS_VOICE = "1";
     private static final String[] MODEL_FILES = {
             "frontend.model.ort", "frontend.weights.ort", "encoder.ort", "adapter.ort",
             "cross_kv.ort", "decoder_kv.ort", "tokenizer.bin", "streaming_config.json"
@@ -56,7 +64,12 @@ public class MainActivity extends AppCompatActivity {
     private View progress;
     private MaterialButton transcribeButton;
     private MaterialButton copyButton;
+    private MaterialButton speakButton;
     private MaterialButton recordButton;
+    private View actionsRow;
+    private EditText ttsServerField;
+    private SharedPreferences prefs;
+    private MediaPlayer player;
 
     private Uri pickedUri;
     private String pickedName;
@@ -79,7 +92,27 @@ public class MainActivity extends AppCompatActivity {
         progress = findViewById(R.id.progress);
         transcribeButton = findViewById(R.id.transcribeButton);
         copyButton = findViewById(R.id.copyButton);
+        speakButton = findViewById(R.id.speakButton);
         recordButton = findViewById(R.id.recordButton);
+        actionsRow = findViewById(R.id.actionsRow);
+        ttsServerField = findViewById(R.id.ttsServer);
+
+        prefs = getSharedPreferences("tafrig", MODE_PRIVATE);
+        ttsServerField.setText(prefs.getString(PREF_TTS_SERVER, SpeechClient.DEFAULT_BASE));
+        ttsServerField.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                prefs.edit().putString(PREF_TTS_SERVER, s.toString().trim()).apply();
+            }
+        });
 
         pickAudio = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
             if (uri == null) {
@@ -111,6 +144,8 @@ public class MainActivity extends AppCompatActivity {
             clipboard.setPrimaryClip(ClipData.newPlainText("transcript", resultView.getText()));
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
         });
+
+        speakButton.setOnClickListener(v -> speak());
 
         transcribeButton.setEnabled(false);
         statusView.setText(R.string.loading_model);
@@ -219,9 +254,72 @@ public class MainActivity extends AppCompatActivity {
         String finalText = text;
         runOnUiThread(() -> {
             resultView.setText(finalText);
-            copyButton.setVisibility(View.VISIBLE);
+            actionsRow.setVisibility(View.VISIBLE);
             statusView.setText(getString(R.string.done, seconds, elapsed / 1000f));
             setBusy(false);
+        });
+    }
+
+    private void speak() {
+        String text = resultView.getText().toString().trim();
+        if (text.isEmpty()) {
+            return;
+        }
+        String base = ttsServerField.getText().toString().trim();
+        if (base.isEmpty()) {
+            base = SpeechClient.DEFAULT_BASE;
+        }
+        final String address = base;
+        speakButton.setEnabled(false);
+        statusView.setText(R.string.speaking);
+        worker.execute(() -> {
+            try {
+                byte[] audio = SpeechClient.speak(address, text, TTS_VOICE, TTS_MODEL);
+                File file = new File(getCacheDir(), "speech.wav");
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    out.write(audio);
+                }
+                play(file);
+            } catch (SpeechClient.NotRunning notRunning) {
+                runOnUiThread(() -> {
+                    speakButton.setEnabled(true);
+                    statusView.setText(getString(R.string.egtts_down, address));
+                });
+            } catch (Throwable error) {
+                runOnUiThread(() -> {
+                    speakButton.setEnabled(true);
+                    statusView.setText(getString(R.string.speak_failed,
+                            String.valueOf(error.getMessage())));
+                });
+            }
+        });
+    }
+
+    private void play(File file) {
+        runOnUiThread(() -> {
+            try {
+                if (player != null) {
+                    player.release();
+                }
+                player = new MediaPlayer();
+                player.setDataSource(file.getAbsolutePath());
+                player.setOnCompletionListener(mp -> {
+                    speakButton.setEnabled(true);
+                    statusView.setText(R.string.done_speaking);
+                });
+                player.setOnErrorListener((mp, what, extra) -> {
+                    speakButton.setEnabled(true);
+                    statusView.setText(getString(R.string.speak_failed, "MediaPlayer " + what));
+                    return true;
+                });
+                player.prepare();
+                player.start();
+                statusView.setText(R.string.speaking_playing);
+            } catch (Throwable error) {
+                speakButton.setEnabled(true);
+                statusView.setText(getString(R.string.speak_failed,
+                        String.valueOf(error.getMessage())));
+            }
         });
     }
 
@@ -356,6 +454,10 @@ public class MainActivity extends AppCompatActivity {
         }
         if (transcriber != null) {
             transcriber.close();
+        }
+        if (player != null) {
+            player.release();
+            player = null;
         }
         worker.shutdown();
         super.onDestroy();
